@@ -11,7 +11,7 @@ sequence of studies. Each study gates the next.
 
 | Study | Name | Gate Criterion |
 |-------|------|----------------|
-| **Study 0** | Financial Encoder Validation | FT-Transformer beats XGBoost on ≥3/5 distress outcomes |
+| **Study 0** | Financial Encoder Validation | FT-Transformer beats XGBoost on ≥3/4 distress outcomes |
 | Study 1 | JEPA Pretraining on XBRL | Latent prediction loss converges; transfer > from-scratch |
 | Study 2 | Cross-Modal Grounding (Text) | 8-K/MD&A alignment improves downstream AUC |
 | Study 3 | Multi-Horizon Forecasting | Encoder generalizes across forecast horizons |
@@ -22,7 +22,7 @@ sequence of studies. Each study gates the next.
 ## Study 0 — Financial Encoder Validation
 
 **Goal:** Validate the FT-Transformer as a standalone financial encoder on XBRL data,
-benchmarking it against XGBoost and logistic regression on five distress outcome types.
+benchmarking it against XGBoost and logistic regression on four distress outcome types.
 Also tests whether masked-feature self-supervised pretraining helps.
 
 ### Workstreams
@@ -30,7 +30,7 @@ Also tests whether masked-feature self-supervised pretraining helps.
 - [x] **Company Universe** — Define SEC filer universe, 2012–2024 (ATS-161)
 - [x] **XBRL Features** — Extract 16 canonical financial features from EDGAR (ATS-162)
 - [x] **Market Data** — Collect and align prices, volumes, corporate actions (ATS-163)
-- [x] **Label DB** — Build distress event label database, 5 outcome types (ATS-164)
+- [x] **Label DB** — Build distress event label database, 4 evaluated outcome types (ATS-164)
 - [x] **FT-Transformer** — Encoder for XBRL tabular features
 - [x] **SSL Pretraining** — Masked feature reconstruction experiment
 - [x] **Benchmark** — FT-Transformer vs. XGBoost vs. logistic regression, multi-seed variance estimation (go/no-go gate)
@@ -99,7 +99,7 @@ to disk, so interrupted runs resume where they left off.
 ```
 Step 1              Step 2              Step 3                Step 4
 Company Universe -> XBRL Features  ->  Market Data       ->  Distress Labels
-(EDGAR index +     (Company Facts     (yfinance prices +    (5 binary outcomes
+(EDGAR index +     (Company Facts     (yfinance prices +    (4 binary outcomes
  submissions API)   API, 16 features)  filing-date align)    per company-year)
 
 Output:            Output:            Output:               Output:
@@ -168,7 +168,7 @@ python scripts/run_market_pipeline.py --skip-universe
 
 ### Step 4 — Build Distress Labels
 
-Constructs binary distress labels for five adverse outcome types per (company, year).
+Constructs binary distress labels for four adverse outcome types per (company, year).
 
 ```bash
 python -c "
@@ -186,23 +186,33 @@ build_label_database(raw_dir=Path('data/raw'))
 |---------|--------|-------------|
 | `stock_decline` | market_aligned.parquet | >20% market-adjusted decline within 12 months |
 | `earnings_restate` | EDGAR filing index | 10-K/A amendment proxy |
-| `audit_qualification` | External CSV (optional) | Going-concern or adverse opinion |
 | `sec_enforcement` | External CSV (optional) | AAERs / litigation releases |
 | `bankruptcy` | Compustat or external CSV (optional) | Chapter 7/11 filing |
 
+> **Note:** The code defines a fifth outcome, `audit_qualification`, but it is excluded
+> from the Study 0 paper and gate evaluation because the required external data
+> (Audit Analytics) was not available.
+
 ### Optional External Data
 
-Three of the five label types can use external CSV files for ground-truth data.
+Two of the four evaluated label types require external CSV files for ground-truth data.
 Place them in `data/raw/` and configure paths via `LabelConfig`:
 
-- **Audit Analytics** — going-concern opinions (for `audit_qualification`)
 - **Dechow et al. AAER database** — SEC enforcement actions (for `sec_enforcement`)
-- **Bankruptcy filings** — Chapter 7/11 records (for `bankruptcy`)
+- **UCLA-LoPucki BRD / Compustat** — Chapter 7/11 records (for `bankruptcy`)
 
 Without these files, the corresponding label columns will be all-NaN. The pipeline
 still runs and produces the two EDGAR-derived labels (`stock_decline`, `earnings_restate`).
 
+> The code also supports an `audit_qualification` label via **Audit Analytics** CSV,
+> but this outcome was not used in the Study 0 evaluation.
+
 ---
+
+## Reproducing Study 0
+
+The canonical, script-based way to reproduce the Study 0 paper from the published
+HuggingFace dataset is documented in [`REPRODUCE.md`](REPRODUCE.md).
 
 ## Running Experiments
 
