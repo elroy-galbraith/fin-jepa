@@ -11,7 +11,7 @@ sequence of studies. Each study gates the next.
 
 | Study | Name | Gate Criterion |
 |-------|------|----------------|
-| **Study 0** | Financial Encoder Validation | FT-Transformer beats XGBoost on ≥3/5 distress outcomes |
+| **Study 0** | Financial Encoder Validation | FT-Transformer beats XGBoost on ≥3/4 evaluable distress outcomes |
 | Study 1 | JEPA Pretraining on XBRL | Latent prediction loss converges; transfer > from-scratch |
 | Study 2 | Cross-Modal Grounding (Text) | 8-K/MD&A alignment improves downstream AUC |
 | Study 3 | Multi-Horizon Forecasting | Encoder generalizes across forecast horizons |
@@ -22,7 +22,8 @@ sequence of studies. Each study gates the next.
 ## Study 0 — Financial Encoder Validation
 
 **Goal:** Validate the FT-Transformer as a standalone financial encoder on XBRL data,
-benchmarking it against XGBoost and logistic regression on five distress outcome types.
+benchmarking it against XGBoost and logistic regression on four evaluable distress
+outcome types (stock decline, earnings restatement, SEC enforcement, bankruptcy).
 Also tests whether masked-feature self-supervised pretraining helps.
 
 ### Workstreams
@@ -51,8 +52,17 @@ fin-jepa/
 │   └── utils/              # Logging, config helpers, reproducibility
 ├── configs/                # Hydra experiment configs (YAML)
 │   └── study0/
-├── scripts/                # Standalone pipeline runners
-│   └── run_market_pipeline.py
+├── scripts/                # Pipeline runners and reproduction scripts
+│   ├── run_market_pipeline.py
+│   ├── run_baseline_pipeline.py
+│   ├── run_ssl_experiment.py
+│   ├── run_robustness.py
+│   ├── generate_final_benchmark.py
+│   ├── rerun_consistency.py
+│   ├── download_data.py
+│   ├── prepare_hf_dataset.py
+│   ├── plot_benchmarks.py
+│   └── plot_walk_forward.py
 ├── notebooks/              # Exploratory analysis
 │   └── explore_market_data.ipynb
 ├── experiments/            # Notebooks and scripts for each study
@@ -201,6 +211,15 @@ Place them in `data/raw/` and configure paths via `LabelConfig`:
 
 Without these files, the corresponding label columns will be all-NaN. The pipeline
 still runs and produces the two EDGAR-derived labels (`stock_decline`, `earnings_restate`).
+
+---
+
+## Reproducing Study 0
+
+The canonical reproduction path uses the published HuggingFace dataset and the
+scripts under `scripts/`. See [`REPRODUCE.md`](REPRODUCE.md) for step-by-step
+instructions. The dataset is available at
+[`elroyg/fin-jepa-study0`](https://huggingface.co/datasets/elroyg/fin-jepa-study0).
 
 ---
 
